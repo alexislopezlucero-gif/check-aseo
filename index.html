@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Promarco">
+<meta name="theme-color" content="#1B3A6B">
+<title>Promarco Check List</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --navy:    #1B3A6B;
+  --navy2:   #243F73;
+  --blue:    #2B5BA8;
+  --sky:     #4A90D9;
+  --gold:    #C9A84C;
+  --green:   #2E7D52;
+  --amber:   #B45309;
+  --purple:  #5B3EA6;
+  --red:     #B91C1C;
+  --slate:   #475569;
+  --bg:      #F8F9FB;
+  --card:    #FFFFFF;
+  --bdr:     #DDE3EC;
+  --muted:   #6B7A99;
+  --text:    #1E293B;
+  --font:    'Inter', sans-serif;
+  --serif:   'Playfair Display', Georgia, serif;
+  --mono:    'JetBrains Mono', monospace;
+  --radius:  12px;
+  --shadow:  0 1px 3px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.05);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); padding-bottom: 90px; font-size: 14px; }
+
+/* ══ HEADER ELEGANTE ══ */
+.hdr {
+  background: var(--navy);
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 16px rgba(27,58,107,.35);
+}
+.hdr-body {
+  padding: 16px 18px 14px;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.hdr-eyebrow {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+.hdr-title {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: .3px;
+  line-height: 1.15;
+}
+.hdr-creator {
+  font-size: 10px;
+  color: rgba(255,255,255,.45);
+  margin-top: 5px;
+  letter-spacing: .3px;
+}
+.hdr-creator span { color: rgba(255,255,255,.7); font-weight: 500; }
+.hdr-date {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: rgba(255,255,255,.35);
+  margin-top: 4px;
+  letter-spacing: .5px;
+}
+
+/* Shift bar */
+.shift-row {
+  display: flex; gap: 8px;
+  padding: 10px 16px 12px;
+}
+.sh-btn {
+  flex: 1; padding: 8px 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(255,255,255,.06);
+  color: rgba(255,255,255,.45);
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; font-family: var(--font);
+  letter-spacing: .5px; transition: all .2s;
+}
+.sh-btn.am { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.4); color: #fff; }
+.sh-btn.pm { background: rgba(108,71,182,.6); border-color: rgba(108,71,182,.9); color: #fff; }
+
+/* ══ TABS ══ */
+.tabs-rail {
+  background: #fff; border-bottom: 1px solid var(--bdr);
+  overflow-x: auto; scrollbar-width: none;
+}
+.tabs-rail::-webkit-scrollbar { display: none; }
+.tabs-inner { display: flex; padding: 0 12px; min-width: max-content; }
+.tb {
+  padding: 11px 13px; border: none; background: none;
+  border-bottom: 2px solid transparent;
+  font-size: 12px; font-weight: 500; color: var(--muted);
+  cursor: pointer; white-space: nowrap;
+  font-family: var(--font); transition: all .15s;
+}
+.tb.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+
+/* ══ PAGES ══ */
+.pg { display: none; padding: 16px; }
+.pg.on { display: block; }
+
+/* ══ KPI CARDS ══ */
+.kpi-main {
+  background: var(--card);
+  border: 1px solid var(--bdr);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-main::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 4px;
+  background: var(--navy);
+  border-radius: 12px 0 0 12px;
+}
+.kpi-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.kpi-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-family: var(--mono); }
+.shift-pill {
+  font-size: 11px; font-weight: 600; color: var(--navy);
+  background: #EEF3FB; border: 1px solid #D0DCEF;
+  padding: 3px 10px; border-radius: 20px;
+}
+.kpi-pct {
+  font-family: var(--serif); font-size: 52px; font-weight: 700;
+  color: var(--navy); line-height: 1;
+}
+.kpi-pct sup { font-size: 24px; font-weight: 600; opacity: .6; vertical-align: super; }
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+.kpi-track {
+  height: 5px; background: #EEF3FB; border-radius: 5px;
+  overflow: hidden; margin-top: 14px;
+}
+.kpi-fill {
+  height: 100%; background: var(--navy); border-radius: 5px;
+  transition: width .4s ease; width: 0%;
+}
+.kpi-row {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 0; margin-top: 14px;
+  padding-top: 14px; border-top: 1px solid var(--bdr);
+}
+.kpi-stat { text-align: center; }
+.kpi-stat .n { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--navy); }
+.kpi-stat .l { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* Freq mini cards */
+.freq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.fc {
+  background: var(--card); border: 1px solid var(--bdr);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 13px 14px;
+}
+.fc-lbl { font-size: 9px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; font-family: var(--mono); }
+.fc-row { display: flex; align-items: baseline; gap: 3px; }
+.fc-n { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--text); }
+.fc-t { font-size: 11px; color: var(--muted); }
+.fc-pct { font-size: 10px; color: var(--muted); margin-top: 3px; }
+.fc-bar { height: 3px; background: var(--bdr); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.fc-fill { height: 100%; border-radius: 3px; transition: width .4s; }
+
+/* Donut chart */
+.chart-card {
+  background: var(--card); border: 1px solid var(--bdr);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 18px; margin-bottom: 12px;
+}
+.cc-title {
+  font-size: 10px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--muted);
+  font-family: var(--mono); margin-bottom: 16px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--bdr);
+}
+.cc-body { display: flex; align-items: center; gap: 18px; }
+.cc-wrap { width: 128px; height: 128px; flex-shrink: 0; position: relative; }
+.cc-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.cc-center .cc-n { font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--navy); }
+.cc-center .cc-l { font-size: 9px; color: var(--muted); font-family: var(--mono); margin-top: 1px; }
+.cc-leg { flex: 1; }
+.leg { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.leg:last-child { margin-bottom: 0; }
+.leg-bar { width: 3px; height: 28px; border-radius: 2px; flex-shrink: 0; }
+.leg-info { flex: 1; }
+.leg-name { font-size: 11px; color: var(--text); font-weight: 500; line-height: 1.3; }
+.leg-pct { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+/* ══ INFO CARD ══ */
+.ic {
+  background: var(--card); border: 1px solid var(--bdr);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; margin-bottom: 12px;
+}
+.ic-title {
+  font-size: 10px; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--muted);
+  font-family: var(--mono); margin-bottom: 14px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--bdr);
+}
+.fl { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 5px; display: block; font-family: var(--mono); }
+.fi {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--bdr); border-radius: 8px;
+  font-size: 14px; font-family: var(--font); color: var(--text);
+  background: var(--bg); outline: none; transition: border-color .2s;
+  -webkit-appearance: none; appearance: none;
+}
+.fi:focus { border-color: var(--blue); background: #fff; }
+.fr2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.fr1 { margin-bottom: 12px; }
+.obs {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--bdr); border-radius: 8px;
+  font-size: 13px; font-family: var(--font);
+  resize: none; min-height: 72px;
+  background: var(--bg); outline: none; transition: border-color .2s; margin-top: 5px;
+}
+.obs:focus { border-color: var(--blue); background: #fff; }
+
+/* ══ SECTION CARD ══ */
+.sc {
+  background: var(--card); border: 1px solid var(--bdr);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  margin-bottom: 10px; overflow: hidden;
+}
+.sh {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 16px; cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: background .12s; -webkit-user-select: none; user-select: none;
+}
+.sh:active { background: var(--bg); }
+.sh.open { border-bottom-color: var(--bdr); }
+.sh-left { display: flex; align-items: center; gap: 10px; }
+.sh-accent { width: 3px; height: 28px; border-radius: 2px; flex-shrink: 0; }
+.sh-info { }
+.sh-name { font-size: 13px; font-weight: 600; color: var(--text); }
+.sh-badge {
+  font-size: 10px; font-family: var(--mono); color: var(--muted);
+  background: var(--bg); padding: 2px 8px;
+  border-radius: 8px; border: 1px solid var(--bdr); margin-top: 2px; display: inline-block;
+}
+.chv { font-size: 10px; color: var(--muted); transition: transform .18s; }
+.sh.open .chv { transform: rotate(180deg); }
+.sb { display: none; }
+.sb.open { display: block; }
+
+/* ══ TASK ITEM ══ */
+.ti {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--bdr);
+  cursor: pointer; transition: background .1s;
+}
+.ti:last-child { border-bottom: none; }
+.ti:active { background: #F0F5FF; }
+.ccb {
+  width: 21px; height: 21px; border-radius: 5px;
+  border: 1.5px solid var(--bdr); background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 1px; transition: all .15s;
+}
+.ccb.on { background: var(--navy); border-color: var(--navy); }
+.ccb.on::after {
+  content: ''; width: 5px; height: 9px;
+  border: 2px solid #fff; border-top: none; border-left: none;
+  transform: rotate(45deg) translateY(-1px); display: block;
+}
+.tt { font-size: 13px; line-height: 1.5; flex: 1; padding-top: 1px; color: var(--text); }
+.tt.done { text-decoration: line-through; color: var(--muted); }
+.fb {
+  font-size: 9px; font-family: var(--mono); padding: 2px 7px;
+  border-radius: 4px; flex-shrink: 0; margin-top: 3px;
+  font-weight: 500; letter-spacing: .3px;
+}
+.fd { background: #EBF4FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+.fs { background: #ECFDF5; color: #166534; border: 1px solid #BBF7D0; }
+.fq { background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
+.fm { background: #F5F3FF; color: #5B21B6; border: 1px solid #DDD6FE; }
+.ft { background: #FFF1F2; color: #9F1239; border: 1px solid #FECDD3; }
+.fo { background: #F8FAFC; color: #475569; border: 1px solid #E2E8F0; }
+
+/* ══ WASTE ══ */
+.wc {
+  background: var(--card); border: 1px solid var(--bdr);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; margin-bottom: 12px;
+}
+.wt { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-family: var(--mono); margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--bdr); }
+.wg { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wi label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 5px; font-family: var(--mono); }
+.wi input {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--bdr); border-radius: 8px;
+  font-size: 14px; font-family: var(--mono);
+  background: var(--bg); outline: none; transition: border-color .2s;
+  -webkit-appearance: none;
+}
+.wi input:focus { border-color: var(--blue); background: #fff; }
+.w-total { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--bdr); }
+.w-val { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--navy); }
+
+/* ══ BOTTOM BAR ══ */
+.bot {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #fff; border-top: 1px solid var(--bdr);
+  padding: 10px 16px; display: flex; gap: 10px; z-index: 199;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+}
+.btn {
+  flex: 1; padding: 13px; border: none; border-radius: 9px;
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  font-family: var(--font); transition: opacity .15s, transform .1s;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  letter-spacing: .2px;
+}
+.btn:active { transform: scale(.97); opacity: .85; }
+.btn-p { background: var(--navy); color: #fff; }
+.btn-o { background: transparent; color: var(--text); border: 1px solid var(--bdr); }
+
+/* ══ MODAL ══ */
+.mbg {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,.45); z-index: 300; align-items: flex-end;
+}
+.mbg.on { display: flex; }
+.modal {
+  background: #fff; border-radius: 20px 20px 0 0;
+  padding: 20px 18px calc(28px + env(safe-area-inset-bottom));
+  width: 100%; max-height: 85vh; overflow-y: auto;
+}
+.m-handle { width: 36px; height: 4px; background: var(--bdr); border-radius: 4px; margin: 0 auto 20px; }
+.m-title { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--navy); margin-bottom: 3px; }
+.m-sub { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+.eopt {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px; border: 1px solid var(--bdr); border-radius: 10px;
+  margin-bottom: 10px; cursor: pointer; transition: background .12s;
+}
+.eopt:active { background: var(--bg); }
+.eicon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.et { font-size: 13px; font-weight: 600; color: var(--text); }
+.ed { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.sig {
+  margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bdr);
+  font-size: 11px; color: var(--muted); text-align: center; line-height: 1.8;
+}
+
+/* ══ iOS HINT ══ */
+.ios-hint {
+  background: #EFF6FF; border: 1px solid #BFDBFE;
+  border-radius: var(--radius); padding: 13px 14px; margin-bottom: 14px; position: relative;
+}
+.ios-hint strong { display: block; font-size: 12px; color: var(--navy); margin-bottom: 3px; }
+.ios-hint p { font-size: 11px; color: #1E40AF; line-height: 1.55; }
+.ios-x { position: absolute; top: 10px; right: 12px; background: none; border: none; font-size: 14px; cursor: pointer; color: var(--muted); }
+
+/* ══ DIVIDER ══ */
+.divider { height: 1px; background: var(--bdr); margin: 4px 0 12px; }
+
+@media print {
+  .hdr, .tabs-rail, .bot, .mbg, .ios-hint { display: none !important; }
+  body { background: #fff; padding: 0; }
+  .pg { display: block !important; }
+  .sb { display: block !important; }
+  .sc, .ic, .wc { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<div class="hdr">
+  <div class="hdr-body">
+    <div class="hdr-eyebrow">Servicio de Aseo Profesional</div>
+    <div class="hdr-title">Promarco Check List</div>
+    <div class="hdr-creator">Administrador de Contratos: <span>Alexis Lopez Lucero</span></div>
+    <div class="hdr-date" id="hdr-date"></div>
+  </div>
+  <div class="shift-row">
+    <button class="sh-btn am" id="btn-am" onclick="setShift('AM')">☀️  Turno AM</button>
+    <button class="sh-btn"   id="btn-pm" onclick="setShift('PM')">🌙  Turno PM</button>
+  </div>
+</div>
+
+<!-- ══ TABS ══ -->
+<div class="tabs-rail">
+  <div class="tabs-inner">
+    <button class="tb on" onclick="showTab(0)">Dashboard</button>
+    <button class="tb"    onclick="showTab(1)">Diario</button>
+    <button class="tb"    onclick="showTab(2)">Semanal</button>
+    <button class="tb"    onclick="showTab(3)">Quincenal</button>
+    <button class="tb"    onclick="showTab(4)">Mensual</button>
+    <button class="tb"    onclick="showTab(5)">Jardinería</button>
+    <button class="tb"    onclick="showTab(6)">Residuos</button>
+  </div>
+</div>
+
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<div class="pg on" id="pg0">
+
+  <div class="ios-hint" id="ios-hint" style="display:none">
+    <button class="ios-x" onclick="this.parentElement.style.display='none'">✕</button>
+    <strong>📲 Instalar en iPhone</strong>
+    <p>En Safari: toca <strong>Compartir (□↑)</strong> → <em>"Agregar a pantalla de inicio"</em> para usarla como app.</p>
+  </div>
+
+  <!-- KPI Principal — SOLO tareas diarias -->
+  <div class="kpi-main">
+    <div class="kpi-top">
+      <div class="kpi-label">Avance Tareas Diarias</div>
+      <div class="shift-pill" id="shift-pill">☀️ Turno AM</div>
+    </div>
+    <div class="kpi-pct" id="kpi-pct">0<sup>%</sup></div>
+    <div class="kpi-sub" id="kpi-sub">0 / 0 tareas diarias completadas</div>
+    <div class="kpi-track"><div class="kpi-fill" id="kpi-fill"></div></div>
+    <div class="kpi-row">
+      <div class="kpi-stat"><div class="n" id="ks-done">0</div><div class="l">Completadas</div></div>
+      <div class="kpi-stat"><div class="n" id="ks-pend">0</div><div class="l">Pendientes</div></div>
+      <div class="kpi-stat"><div class="n" id="ks-tot">0</div><div class="l">Total Día</div></div>
+    </div>
+  </div>
+
+  <!-- Indicadores por frecuencia — independientes -->
+  <div class="freq-grid">
+    <div class="fc">
+      <div class="fc-lbl">Semanal</div>
+      <div class="fc-row"><span class="fc-n" id="fn-s">0</span><span class="fc-t" id="ft-s">/0</span></div>
+      <div class="fc-pct" id="fp-s">0% completado</div>
+      <div class="fc-bar"><div class="fc-fill" id="fb-s" style="background:var(--green)"></div></div>
+    </div>
+    <div class="fc">
+      <div class="fc-lbl">Quincenal</div>
+      <div class="fc-row"><span class="fc-n" id="fn-q">0</span><span class="fc-t" id="ft-q">/0</span></div>
+      <div class="fc-pct" id="fp-q">0% completado</div>
+      <div class="fc-bar"><div class="fc-fill" id="fb-q" style="background:var(--amber)"></div></div>
+    </div>
+    <div class="fc">
+      <div class="fc-lbl">Mensual</div>
+      <div class="fc-row"><span class="fc-n" id="fn-m">0</span><span class="fc-t" id="ft-m">/0</span></div>
+      <div class="fc-pct" id="fp-m">0% completado</div>
+      <div class="fc-bar"><div class="fc-fill" id="fb-m" style="background:var(--purple)"></div></div>
+    </div>
+    <div class="fc">
+      <div class="fc-lbl">Trimestral</div>
+      <div class="fc-row"><span class="fc-n" id="fn-t">0</span><span class="fc-t" id="ft-t">/0</span></div>
+      <div class="fc-pct" id="fp-t">0% completado</div>
+      <div class="fc-bar"><div class="fc-fill" id="fb-t" style="background:var(--red)"></div></div>
+    </div>
+  </div>
+
+  <!-- Gráfico de torta — tareas diarias por sección -->
+  <div class="chart-card">
+    <div class="cc-title">Distribución Tareas Diarias por Sección</div>
+    <div class="cc-body">
+      <div class="cc-wrap">
+        <canvas id="donut" width="128" height="128"></canvas>
+        <div class="cc-center">
+          <div class="cc-n" id="cc-n">0%</div>
+          <div class="cc-l">diarias</div>
+        </div>
+      </div>
+      <div class="cc-leg" id="cc-leg"></div>
+    </div>
+  </div>
+
+  <!-- Datos operario -->
+  <div class="ic">
+    <div class="ic-title">Datos del Operario</div>
+    <div class="fr1">
+      <label class="fl">Nombre Completo</label>
+      <input class="fi" id="op-nombre" type="text" placeholder="Ingrese nombre completo" autocomplete="name">
+    </div>
+    <div class="fr2">
+      <div><label class="fl">RUT</label><input class="fi" id="op-rut" type="text" placeholder="12.345.678-9"></div>
+      <div><label class="fl">Cargo</label>
+        <select class="fi" id="op-cargo">
+          <option>Operario Aseo</option><option>Supervisor</option>
+          <option>Jardinero</option><option>Mayordomo</option>
+        </select>
+      </div>
+    </div>
+    <div class="fr2">
+      <div><label class="fl">Hora Inicio</label><input class="fi" id="op-ini" type="time"></div>
+      <div><label class="fl">Hora Término</label><input class="fi" id="op-fin" type="time"></div>
+    </div>
+    <div class="fr1">
+      <label class="fl">Edificio / Sector</label>
+      <input class="fi" id="op-sector" type="text" placeholder="Ej: Edificio JM Carrera — Piso 3">
+    </div>
+    <div>
+      <label class="fl">Observaciones Generales</label>
+      <textarea class="obs" id="obs-gen" placeholder="Novedades, incidencias, materiales faltantes..."></textarea>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════ DIARIO ══════════════ -->
+<div class="pg" id="pg1">
+
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:#2B5BA8"></div>
+        <div class="sh-info">
+          <div class="sh-name">A — Mantención y Auxiliares</div>
+          <span class="sh-badge" data-sec="A">0/7</span>
+        </div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="diaria">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Recoger y retirar permanentemente todos los desechos y basuras depositadas en los basureros</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Mantener barridos, aspirados y aseados todos los pasillos, cajas de escala, pasamanos, accesos, patios, jardines interiores, ceniceros y basureros en áreas públicas, salones, salas de reuniones y ascensores</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar permanentemente puertas, vidrios, biseles, espejos y pisos de los ascensores del edificio</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Días de lluvia: instalar y/o retirar limpia pies o gomas en entradas de edificios y ascensores, mantener pisos secos</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Barrer y recoger papeles, hojas de árboles y desechos de veredas y terrazas, especialmente en accesos a edificios</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Disposición del material de trituración de documentos en el lugar asignado para ello</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Aseo en dependencias que por seguridad se mantienen cerradas en horario de aseo</div><span class="fb fd">DIARIA</span></div>
+    </div>
+  </div>
+
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:#0EA5E9"></div>
+        <div class="sh-info">
+          <div class="sh-name">B — Aseo General Diario</div>
+          <span class="sh-badge" data-sec="B">0/14</span>
+        </div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="diaria">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Barrer, trapear y sacar brillo a todos los pisos</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Vaciar y limpiar ceniceros y papeleros</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar vidrios y espejos interiores, incluidas mamparas</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavar vajilla de uso personal de los funcionarios (tazas, platillos, cucharas, vasos, etc.)</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Aspirar alfombras, muebles tapizados en género, paneles tapizados y armarios</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar con paños revestimientos de mesas, mesones, escritorios, estaciones de trabajo, molduras, cubiertas y extintores</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Desempolvar aparatos telefónicos, equipos y máquinas de oficina, y persianas</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Sacudir marcos de cuadros</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar y aspirar completamente el interior de los ascensores y botoneras de pisos</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavar y aspirar las escaleras y pasillos</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Retirar la basura en bolsas plásticas y depositarlas en la calle para retiro del camión municipal</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Asear y limpiar patios y estacionamientos interiores del edificio</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Asear las veredas del perímetro externo del edificio</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar enchufes e interruptores</div><span class="fb fd">DIARIA</span></div>
+    </div>
+  </div>
+
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:#06B6D4"></div>
+        <div class="sh-info">
+          <div class="sh-name">C — Baños y Cocinas</div>
+          <span class="sh-badge" data-sec="C">0/11</span>
+        </div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="diaria">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar y desodorizar pisos, muros, puertas y artefactos sanitarios de los baños</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar las puertas (interiores y exteriores) de los baños</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Recoger y retirar papeles y desechos en papeleros de baños — al menos 3 veces al día</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Reemplazar bolsas de basura — mínimo 3 veces/día en baños y 2 veces en cocinas</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Asear todos los baños de uso común al menos 2 veces por jornada, aplicando productos de limpieza y desinfección</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Mantención adecuada de ventilación y aromatización de baños</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar enchufes e interruptores de baños y cocinas</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Abrillantar griferías y espejos de baños</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Mantener pisos de baños limpios y secos</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Destapar lavamanos y lavaplatos de cocinas con sopapo cuando sea necesario</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Destapar WC de baños con sopapo (intervenciones mayores → Depto. Infraestructura)</div><span class="fb fd">DIARIA</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════ SEMANAL ══════════════ -->
+<div class="pg" id="pg2">
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:var(--green)"></div>
+        <div class="sh-info"><div class="sh-name">D — Rutinas Semanales de Aseo</div><span class="sh-badge" data-sec="D">0/9</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="semanal">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar todas las puertas y muros con productos recomendados</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar y aplicar lustramuebles a tabiques y recubrimientos de madera no pintados ni empapelados</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiar todo el mobiliario de oficina</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Aplicar antisarro a tazas de WC, urinarios y lavamanos</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Aplicar lustramuebles o producto correspondiente en muebles y revestimientos de madera</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Aplicar abrillantador en todas las superficies metálicas</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Aplicar productos para aseo, limpieza y brillo del interior de las cabinas de ascensores</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavar basureros de los baños de las dependencias</div><span class="fb fs">SEMANAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavar pisos y pavimentos de los estacionamientos</div><span class="fb fs">SEMANAL</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ QUINCENAL ══════════════ -->
+<div class="pg" id="pg3">
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:var(--amber)"></div>
+        <div class="sh-info"><div class="sh-name">E — Rutinas Quincenales</div><span class="sh-badge" data-sec="E">0/10</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="quincenal">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavar, limpiar, encerar y/o sacar brillo a todos los pisos según corresponda</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpieza profunda de todo el mobiliario con productos recomendados</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Desempolvar mediante aspiración profunda todos los cielos, esquinas, zócalos, molduras, interruptores, plafones, puertas y ventanas</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpieza interior de vidrios de ventanas, tabiques vidriados y otros en altura sobre 2,50 m (Piso 2° Edificio JM Carrera)</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Desmanchar muros interiores</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpieza de marquesinas en calles Teatinos y Agustinas</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpieza completa de vidrios en Salón Orlando Letelier (Piso 17)</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Desempolvar y limpiar todas las lámparas interiores</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavar y abrillantar azulejos, baldosas, cerámicos y plásticos de todos los baños</div><span class="fb fq">QUINCENAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpieza de electrodomésticos y línea blanca: refrigeradores y microondas de cocinas y kitchenette (sin eliminar contenido)</div><span class="fb fq">QUINCENAL</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MENSUAL ══════════════ -->
+<div class="pg" id="pg4">
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:var(--purple)"></div>
+        <div class="sh-info"><div class="sh-name">F — Rutinas Mensuales</div><span class="sh-badge" data-sec="F">0/3</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="mensual">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Sacudir y limpiar el polvo acumulado en muros, fachadas, alféizares y rejas</div><span class="fb fm">MENSUAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavado y/o limpieza de vidrios de todas las ventanas interiores y persianas de todas las dependencias</div><span class="fb fm">MENSUAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Limpiado y aspirado de tapices</div><span class="fb fm">MENSUAL</span></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:#9333EA"></div>
+        <div class="sh-info"><div class="sh-name">Lavado y Planchado Mensual</div><span class="sh-badge" data-sec="LPM">0/1</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="mensual">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavado y planchado de banderas y manteles</div><span class="fb fm">MENSUAL</span></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:var(--red)"></div>
+        <div class="sh-info"><div class="sh-name">G — Alfombras (Trimestral)</div><span class="sh-badge" data-sec="G">0/2</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="trimestral">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Lavado o limpieza de todas las alfombras (en seco o húmedo según corresponda)</div><span class="fb ft">TRIMESTRAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Desmanchado de alfombras con productos especializados que mantengan la calidad del material</div><span class="fb ft">TRIMESTRAL</span></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:var(--slate)"></div>
+        <div class="sh-info"><div class="sh-name">H — Trabajos Ocasionales</div><span class="sh-badge" data-sec="H">0/2</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="ocasional">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Traslado de muebles y/o materiales según necesidad del servicio</div><span class="fb fo">OCASIONAL</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Borrar o eliminar grafitis desde muros exteriores de edificios</div><span class="fb fo">OCASIONAL</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ JARDINERÍA ══════════════ -->
+<div class="pg" id="pg5">
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:#15803D"></div>
+        <div class="sh-info"><div class="sh-name">Diario — Mantención de Plantas</div><span class="sh-badge" data-sec="JD">0/2</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="diaria">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Mantenimiento de plantas: limpieza, riego y abonado</div><span class="fb fd">DIARIA</span></div>
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Aseo de jardineras existentes</div><span class="fb fd">DIARIA</span></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:var(--green)"></div>
+        <div class="sh-info"><div class="sh-name">Semanal — Renovación y Trasplantes</div><span class="sh-badge" data-sec="JS">0/1</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="semanal">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Trabajos de renovación, trasplantes y cambios de tierra (preferentemente los días sábados)</div><span class="fb fs">SEMANAL</span></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="sh open" onclick="tgl(this)">
+      <div class="sh-left">
+        <div class="sh-accent" style="background:#65A30D"></div>
+        <div class="sh-info"><div class="sh-name">Ocasional — Fumigaciones</div><span class="sh-badge" data-sec="JO">0/1</span></div>
+      </div><span class="chv">▼</span>
+    </div>
+    <div class="sb open" data-freq="ocasional">
+      <div class="ti" onclick="tglTask(this)"><div class="ccb"></div><div class="tt">Fumigaciones o aplicaciones de fungicidas/plaguicidas (según acuerdo con Contraparte Técnica DESERVI)</div><span class="fb fo">OCASIONAL</span></div>
+    </div>
+  </div>
+  <div class="ic">
+    <label class="fl">Observaciones de Jardinería</label>
+    <textarea class="obs" id="obs-jard" placeholder="Estado de plantas, insumos utilizados, anomalías..."></textarea>
+  </div>
+</div>
+
+<!-- ══════════════ RESIDUOS ══════════════ -->
+<div class="pg" id="pg6">
+  <div class="wc">
+    <div class="wt">Pesaje de Residuos por Piso — Registro Diario</div>
+    <div class="wg">
+      <div class="wi"><label>Basura General (kg)</label><input id="w-gen" type="number" min="0" step="0.5" placeholder="0.0" inputmode="decimal"></div>
+      <div class="wi"><label>Material Reciclable (kg)</label><input id="w-rec" type="number" min="0" step="0.5" placeholder="0.0" inputmode="decimal"></div>
+      <div class="wi"><label>Papel Triturado (kg)</label><input id="w-pap" type="number" min="0" step="0.5" placeholder="0.0" inputmode="decimal"></div>
+      <div class="wi"><label>Cartón (kg)</label><input id="w-car" type="number" min="0" step="0.5" placeholder="0.0" inputmode="decimal"></div>
+    </div>
+    <div class="w-total">
+      <span style="font-size:12px;color:var(--muted)">Total registrado</span>
+      <span class="w-val" id="w-tot">0.0 kg</span>
+    </div>
+  </div>
+  <div class="wc">
+    <div class="wt">Trituración de Documentos</div>
+    <div class="fr1"><label class="fl">Piso / Área de Origen</label><input class="fi" id="w-piso" type="text" placeholder="Ej: Piso 4 — Oficinas Norte"></div>
+    <div style="margin-top:10px"><label class="fl">Tipo de Material</label>
+      <select class="fi" id="w-tipo">
+        <option>Papel de archivo</option><option>Cartulinas</option>
+        <option>Documentos reservados</option><option>Embalajes de papel</option>
+        <option>Revistas / Diarios</option><option>Mixto</option>
+      </select>
+    </div>
+    <div style="margin-top:10px"><label class="fl">Observaciones</label>
+      <textarea class="obs" id="obs-res" placeholder="Destino, irregularidades, material especial..."></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BOTTOM ══ -->
+<div class="bot">
+  <button class="btn btn-o" onclick="doReset()">↺ &nbsp;Reiniciar</button>
+  <button class="btn btn-p" onclick="openModal()">↑ &nbsp;Exportar</button>
+</div>
+
+<!-- ══ MODAL ══ -->
+<div class="mbg" id="modal" onclick="bgClose(event)">
+  <div class="modal">
+    <div class="m-handle"></div>
+    <div class="m-title">Exportar Registro</div>
+    <div class="m-sub">Seleccione el formato de salida</div>
+    <div class="eopt" onclick="exportXLSX()">
+      <div class="eicon" style="background:#F0FDF4">📊</div>
+      <div><div class="et">Exportar a Excel (.xlsx)</div>
+        <div class="ed">Planilla con 3 hojas: resumen del turno, detalle de tareas y análisis por frecuencia</div></div>
+    </div>
+    <div class="eopt" onclick="doPrint()">
+      <div class="eicon" style="background:#EFF6FF">🖨️</div>
+      <div><div class="et">Imprimir / Guardar como PDF</div>
+        <div class="ed">Informe completo del turno listo para archivar o enviar</div></div>
+    </div>
+    <div class="sig">
+      Desarrollado por <strong>Alexis Lopez Lucero</strong><br>
+      Administrador de Contratos · Promarco SpA.
+    </div>
+  </div>
+</div>
+
+<script>
+// ── FECHA ──
+const NOW = new Date();
+const DS = NOW.toLocaleDateString('es-CL');
+const DL = NOW.toLocaleDateString('es-CL',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+document.getElementById('hdr-date').textContent = DL;
+
+// ── iOS hint ──
+if(/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream&&!window.navigator.standalone)
+  document.getElementById('ios-hint').style.display='block';
+
+// ── SHIFT ──
+let shift = 'AM';
+function setShift(s) {
+  shift = s;
+  document.getElementById('btn-am').className = 'sh-btn'+(s==='AM'?' am':'');
+  document.getElementById('btn-pm').className = 'sh-btn'+(s==='PM'?' pm':'');
+  document.getElementById('shift-pill').textContent = s==='AM' ? '☀️ Turno AM' : '🌙 Turno PM';
+}
+
+// ── TABS ──
+function showTab(i) {
+  document.querySelectorAll('.pg').forEach((p,j)=>p.classList.toggle('on',j===i));
+  document.querySelectorAll('.tb').forEach((b,j)=>b.classList.toggle('on',j===i));
+}
+
+// ── SECTION TOGGLE ──
+function tgl(h) {
+  h.classList.toggle('open');
+  h.nextElementSibling.classList.toggle('open');
+}
+
+// ── TASK ──
+function tglTask(item) {
+  const cb = item.querySelector('.ccb');
+  cb.classList.toggle('on');
+  item.querySelector('.tt').classList.toggle('done', cb.classList.contains('on'));
+  updateAll();
+}
+
+// ────────────────────────────────────────────────
+// LÓGICA ANALÍTICA
+// KPI principal = SOLO tareas DIARIAS
+// Cada frecuencia tiene su propio indicador separado
+// Ocasional NO entra en ningún porcentaje
+// Gráfico de torta = desglose diarias por sección
+// ────────────────────────────────────────────────
+
+function freqStats(freq) {
+  let tot=0, done=0;
+  document.querySelectorAll('[data-freq="'+freq+'"] .ccb').forEach(cb=>{
+    tot++; if(cb.classList.contains('on')) done++;
+  });
+  const pct = tot>0 ? Math.round(done/tot*100) : 0;
+  return {tot, done, pct};
+}
+
+function secStats(secId) {
+  const badge = document.querySelector('[data-sec="'+secId+'"]');
+  if(!badge) return {tot:0,done:0,pct:0};
+  const cbs = badge.closest('.sc').querySelectorAll('.ccb');
+  let tot=cbs.length, done=0;
+  cbs.forEach(cb=>{ if(cb.classList.contains('on')) done++; });
+  return {tot, done, pct: tot>0?Math.round(done/tot*100):0};
+}
+
+const SECS = [
+  {id:'A',  label:'Mantención y Auxiliares', color:'#2B5BA8'},
+  {id:'B',  label:'Aseo General',            color:'#0EA5E9'},
+  {id:'C',  label:'Baños y Cocinas',         color:'#06B6D4'},
+  {id:'JD', label:'Jardinería Diaria',       color:'#15803D'},
+];
+
+let donut = null;
+function buildDonut(dailyPct) {
+  const ctx = document.getElementById('donut').getContext('2d');
+  const vals=[], colors=[];
+  SECS.forEach(s=>{
+    const st = secStats(s.id);
+    if(st.done>0)    { vals.push(st.done);        colors.push(s.color); }
+    if(st.tot-st.done>0) { vals.push(st.tot-st.done); colors.push(s.color+'30'); }
+  });
+  const empty = vals.length===0;
+  if(donut) donut.destroy();
+  donut = new Chart(ctx,{
+    type:'doughnut',
+    data:{ datasets:[{
+      data: empty?[1]:vals,
+      backgroundColor: empty?['#E2E8F0']:colors,
+      borderWidth:2, borderColor:'#fff'
+    }]},
+    options:{ cutout:'68%', plugins:{legend:{display:false},tooltip:{enabled:false}}, animation:{duration:400} }
+  });
+  document.getElementById('cc-n').textContent = dailyPct+'%';
+
+  // Legend
+  const leg = document.getElementById('cc-leg');
+  leg.innerHTML='';
+  SECS.forEach(s=>{
+    const st = secStats(s.id);
+    leg.innerHTML += `<div class="leg">
+      <div class="leg-bar" style="background:${s.color}"></div>
+      <div class="leg-info">
+        <div class="leg-name">${s.label}</div>
+        <div class="leg-pct">${st.done}/${st.tot} &nbsp;·&nbsp; ${st.pct}%</div>
+      </div>
+    </div>`;
+  });
+}
+
+function updateAll() {
+  // KPI diario
+  const d = freqStats('diaria');
+  document.getElementById('kpi-pct').innerHTML = d.pct+'<sup>%</sup>';
+  document.getElementById('kpi-fill').style.width = d.pct+'%';
+  document.getElementById('kpi-sub').textContent = d.done+' / '+d.tot+' tareas diarias completadas';
+  document.getElementById('ks-done').textContent = d.done;
+  document.getElementById('ks-pend').textContent = d.tot-d.done;
+  document.getElementById('ks-tot').textContent  = d.tot;
+
+  // Freq cards
+  function setFC(k,freq) {
+    const st = freqStats(freq);
+    document.getElementById('fn-'+k).textContent = st.done;
+    document.getElementById('ft-'+k).textContent = '/'+st.tot;
+    document.getElementById('fp-'+k).textContent = st.pct+'% completado';
+    document.getElementById('fb-'+k).style.width = st.pct+'%';
+  }
+  setFC('s','semanal'); setFC('q','quincenal');
+  setFC('m','mensual'); setFC('t','trimestral');
+
+  // Section badges
+  document.querySelectorAll('[data-sec]').forEach(badge=>{
+    const cbs  = badge.closest('.sc').querySelectorAll('.ccb');
+    const done = badge.closest('.sc').querySelectorAll('.ccb.on').length;
+    badge.textContent = done+'/'+cbs.length;
+  });
+
+  buildDonut(d.pct);
+}
+
+// ── WASTE ──
+['w-gen','w-rec','w-pap','w-car'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',()=>{
+    let t=0;
+    ['w-gen','w-rec','w-pap','w-car'].forEach(i=>t+=parseFloat(document.getElementById(i).value||0));
+    document.getElementById('w-tot').textContent=t.toFixed(1)+' kg';
+  });
+});
+
+// ── MODAL ──
+function openModal(){ document.getElementById('modal').classList.add('on'); }
+function bgClose(e){ if(e.target===document.getElementById('modal')) document.getElementById('modal').classList.remove('on'); }
+function doPrint(){ document.getElementById('modal').classList.remove('on'); setTimeout(()=>window.print(),300); }
+
+// ── RESET ──
+function doReset(){
+  if(!confirm('¿Reiniciar el turno?\nSe perderán todos los datos marcados.')) return;
+  document.querySelectorAll('.ccb').forEach(cb=>cb.classList.remove('on'));
+  document.querySelectorAll('.tt').forEach(t=>t.classList.remove('done'));
+  document.querySelectorAll('.fi,.obs,.wi input').forEach(el=>el.value='');
+  document.getElementById('w-tot').textContent='0.0 kg';
+  updateAll();
+}
+
+// ── EXCEL ──
+function exportXLSX(){
+  document.getElementById('modal').classList.remove('on');
+  const wb = XLSX.utils.book_new();
+  const nombre = document.getElementById('op-nombre').value||'—';
+
+  // Hoja 1
+  const freqs=['diaria','semanal','quincenal','mensual','trimestral'];
+  const s1=[
+    ['PROMARCO CHECK LIST','',''],
+    ['Control Operativo de Aseo','',''],
+    ['Administrador de Contratos: Alexis Lopez Lucero — Promarco SpA.','',''],[''],
+    ['DATOS DEL TURNO','',''],
+    ['Fecha',DS,''],['Día',DL,''],
+    ['Operario',nombre,''],
+    ['RUT',document.getElementById('op-rut').value||'—',''],
+    ['Cargo',document.getElementById('op-cargo').value,''],
+    ['Sector / Edificio',document.getElementById('op-sector').value||'—',''],
+    ['Turno',shift,''],
+    ['Hora Inicio',document.getElementById('op-ini').value||'—',''],
+    ['Hora Término',document.getElementById('op-fin').value||'—',''],[''],
+    ['KPI PRINCIPAL — TAREAS DIARIAS','',''],
+    ['Nota: el % del turno considera SOLO tareas de frecuencia DIARIA.','',''],
+    ['Cada otra frecuencia tiene su propio indicador independiente.','',''],[''],
+  ];
+  const dly = freqStats('diaria');
+  s1.push(['Avance Diario',dly.pct+'%','']);
+  s1.push(['Completadas',dly.done,'']);
+  s1.push(['Pendientes',dly.tot-dly.done,'']);
+  s1.push(['']);
+  s1.push(['INDICADORES POR FRECUENCIA','Completadas / Total','% Propio']);
+  freqs.forEach(f=>{
+    const st=freqStats(f);
+    s1.push([f.charAt(0).toUpperCase()+f.slice(1), st.done+' / '+st.tot, st.pct+'%']);
+  });
+  s1.push(['Ocasional','No aplica a % planificado','—']);
+  s1.push([''],['RESIDUOS (kg)','','']);
+  ['w-gen','w-rec','w-pap','w-car'].forEach((id,i)=>{
+    const labels=['Basura General','Material Reciclable','Papel Triturado','Cartón'];
+    s1.push([labels[i], document.getElementById(id).value||'0','']);
+  });
+  s1.push([''],['OBSERVACIONES','','']);
+  s1.push(['General',document.getElementById('obs-gen').value||'—','']);
+  s1.push(['Jardinería',document.getElementById('obs-jard').value||'—','']);
+  s1.push(['Residuos',document.getElementById('obs-res').value||'—','']);
+  const ws1=XLSX.utils.aoa_to_sheet(s1);
+  ws1['!cols']=[{wch:38},{wch:44},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Resumen Turno');
+
+  // Hoja 2
+  const s2=[['TAREA','SECCIÓN','FRECUENCIA','ESTADO']];
+  document.querySelectorAll('.ti').forEach(item=>{
+    const txt=item.querySelector('.tt').textContent.trim();
+    const freq=item.querySelector('.fb')?.textContent.trim()||'—';
+    const done=item.querySelector('.ccb').classList.contains('on');
+    const sec=item.closest('.sc')?.querySelector('.sh-name')?.textContent.trim()||'—';
+    s2.push([txt,sec,freq,done?'✅ COMPLETADA':'⬜ PENDIENTE']);
+  });
+  const ws2=XLSX.utils.aoa_to_sheet(s2);
+  ws2['!cols']=[{wch:68},{wch:34},{wch:14},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws2,'Detalle Tareas');
+
+  // Hoja 3
+  const s3=[
+    ['ANÁLISIS POR SECCIÓN — TAREAS DIARIAS','','',''],[''],
+    ['SECCIÓN','COMPLETADAS','PENDIENTES','% SECCIÓN'],
+  ];
+  SECS.forEach(s=>{
+    const st=secStats(s.id);
+    s3.push([s.label, st.done, st.tot-st.done, st.pct+'%']);
+  });
+  s3.push([''],['METODOLOGÍA','','','']);
+  s3.push(['El KPI principal solo cuenta tareas DIARIAS (las que aplican en cada turno).','','','']);
+  s3.push(['Semanal/Quincenal/Mensual/Trimestral tienen % independientes.','','','']);
+  s3.push(['Ocasional no se incluye en ningún indicador planificado.','','','']);
+  const ws3=XLSX.utils.aoa_to_sheet(s3);
+  ws3['!cols']=[{wch:34},{wch:14},{wch:14},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws3,'Análisis por Sección');
+
+  XLSX.writeFile(wb,'PromarcoCheckList_'+nombre.replace(/\s+/g,'_')+'_'+DS.replace(/\//g,'-')+'_'+shift+'.xlsx');
+}
+
+updateAll();
+</script>
+</body>
+</html>
